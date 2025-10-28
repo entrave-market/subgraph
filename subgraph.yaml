@@ -1,0 +1,198 @@
+specVersion: 0.0.4
+description: PresaleManagerPCS Protocol Subgraph - Tracking presale and token creation events with PCS V4
+repository: https://github.dev/entrave-market/entrave-contract
+schema:
+  file: ./schema.graphql
+dataSources:
+  - kind: ethereum/contract
+    name: PresaleManagerPCS
+    network: bsc
+    source:
+      address: '0x46573032AEB982966716c7aB67b9a2051F8AD9c9' # PresaleManagerPCS deployed on bsc
+      abi: PresaleManagerPCS
+      startBlock: 65531343  # Deployment block on bsc (UPDATE THIS)
+    mapping:
+      kind: ethereum/events
+      apiVersion: 0.0.7
+      language: wasm/assemblyscript
+      file: ./src/mappings/core.ts
+      entities:
+        - Protocol
+        - Presale
+        - Contributor
+        - Contribution
+        - TokenCreation
+        - LiquidityCreation
+        - PresaleResolution
+        - PresaleRedemption
+        - ContributionWithdrawal
+        - PresaleCreationFee
+        - CreatorShareClaim
+        - PresalerShareClaim
+        - ClaimableSharesUpdate
+        - ShortfallFundDeposit
+        - ShortfallFundWithdrawal
+        - ShortfallFundUsage
+        - ShortfallCoverageEvent
+        - PresaleCreationFeeUpdate
+      abis:
+        - name: PresaleManagerPCS
+          file: ./abis/PresaleManagerPCS.json
+        - name: LiquidityManagerPCS
+          file: ./abis/LiquidityManagerPCS.json
+        - name: TokenFactory
+          file: ./abis/TokenFactory.json
+      eventHandlers:
+        - event: PresaleCreated(indexed bytes32,string,indexed address,uint256,uint256,bytes32)
+          handler: handlePresaleCreated
+        - event: PresaleContributed(indexed bytes32,indexed address,uint256)
+          handler: handlePresaleContributed
+        - event: PresaleTargetReached(indexed bytes32,uint256)
+          handler: handlePresaleTargetReached
+        - event: PresaleGraduated(indexed bytes32,uint256,uint256,address,address)
+          handler: handlePresaleGraduated
+        - event: PresaleCancelled(indexed bytes32,indexed address)
+          handler: handlePresaleCancelled
+        - event: TokensCreated(indexed bytes32,address,address,uint256)
+          handler: handleTokensCreated
+        - event: LiquidityCreated(indexed bytes32,address,uint256)
+          handler: handleLiquidityCreated
+        - event: LiquidityWithdrawn(indexed bytes32,uint256)
+          handler: handleLiquidityWithdrawn
+        - event: PresaleResolved(indexed bytes32,bool,uint256)
+          handler: handlePresaleResolved
+        - event: PresaleForceResolved(indexed bytes32,indexed address,uint256,uint8)
+          handler: handlePresaleForceResolved
+        - event: PresaleResolvedWithProfit(indexed bytes32,uint256,uint256,uint256,uint256)
+          handler: handlePresaleResolvedWithProfit
+        - event: PresaleResolvedWithShortfall(indexed bytes32,uint256,uint256)
+          handler: handlePresaleResolvedWithShortfall
+        - event: ProfitDistributed(indexed bytes32,indexed address,uint256,string)
+          handler: handleProfitDistributed
+        - event: LPSharesDistributed(indexed bytes32,indexed address,uint256,uint256)
+          handler: handleLPSharesDistributed
+        - event: TokensRedeemed(indexed bytes32,indexed address,uint256,uint256,uint256)
+          handler: handleTokensRedeemed
+        - event: PresaleRedeemed(indexed bytes32,indexed address,uint256,uint256,uint256)
+          handler: handlePresaleRedeemed
+        - event: ContributionWithdrawn(indexed bytes32,indexed address,uint256)
+          handler: handleContributionWithdrawn
+        # TEMPORARILY DISABLED: PresaleSplit event not in ABI yet
+        # - event: PresaleSplit(indexed bytes32,indexed address,uint256,uint256,uint256)
+        #   handler: handlePresaleSplit
+        - event: ProtocolFundDeposited(indexed address,uint256,uint256)
+          handler: handleProtocolFundDeposited
+        - event: ProtocolFundUsed(indexed bytes32,uint256,uint256)
+          handler: handleProtocolFundUsed
+        - event: OwnershipTransferred(indexed address,indexed address)
+          handler: handleOwnershipTransferred
+        - event: PresaleCreationFeePaid(indexed bytes32,indexed address,uint256)
+          handler: handlePresaleCreationFeePaid
+        - event: CreatorShareClaimed(indexed bytes32,indexed address,uint256)
+          handler: handleCreatorShareClaimed
+        - event: PresalerShareClaimed(indexed bytes32,indexed address,uint256)
+          handler: handlePresalerShareClaimed
+        - event: ClaimableSharesUpdated(indexed bytes32,uint256,uint256)
+          handler: handleClaimableSharesUpdated
+        - event: ShortfallFundDeposited(indexed address,uint256,uint256)
+          handler: handleShortfallFundDeposited
+        - event: ShortfallFundWithdrawn(indexed address,uint256,uint256)
+          handler: handleShortfallFundWithdrawn
+        - event: ShortfallFundUsed(indexed bytes32,uint256,uint256)
+          handler: handleShortfallFundUsed
+        - event: InsufficientShortfallCoverage(indexed bytes32,uint256,uint256)
+          handler: handleInsufficientShortfallCoverage
+        - event: PresaleCreationFeeUpdated(uint256,uint256)
+          handler: handlePresaleCreationFeeUpdated
+  - kind: ethereum/contract
+    name: TokenFactory
+    network: bsc
+    source:
+      address: '0x757b107204dFB12ab4ED52C96a3E68F1a872c39a' # TokenFactory deployed on bsc (UPDATE THIS)
+      abi: TokenFactory
+      startBlock: 65531343  # Deployment block on bsc (UPDATE THIS)
+    mapping:
+      kind: ethereum/events
+      apiVersion: 0.0.7
+      language: wasm/assemblyscript
+      file: ./src/mappings/core.ts
+      entities:
+        - Protocol
+        - Presale
+        - TokenCreation
+      abis:
+        - name: PresaleManagerPCS
+          file: ./abis/PresaleManagerPCS.json
+        - name: LiquidityManagerPCS
+          file: ./abis/LiquidityManagerPCS.json
+        - name: TokenFactory
+          file: ./abis/TokenFactory.json
+      eventHandlers:
+        - event: TokensCreated(indexed bytes32,indexed address,indexed address,string,string)
+          handler: handleTokenFactoryTokensCreated
+  - kind: ethereum/contract
+    name: LiquidityManagerPCS
+    network: bsc
+    source:
+      address: '0x5Fce5955Ad2a5C1a1E65D710c87E35810B054aA7' # LiquidityManagerPCS deployed on bsc (UPDATE THIS)
+      abi: LiquidityManagerPCS
+      startBlock: 65531343  # Deployment block on bsc (UPDATE THIS)
+    mapping:
+      kind: ethereum/events
+      apiVersion: 0.0.7
+      language: wasm/assemblyscript
+      file: ./src/mappings/core.ts
+      entities:
+        - Protocol
+        - Presale
+        - LiquidityCreation
+        - LiquidityWithdrawal
+        - PoolKey
+      abis:
+        - name: PresaleManagerPCS
+          file: ./abis/PresaleManagerPCS.json
+        - name: LiquidityManagerPCS
+          file: ./abis/LiquidityManagerPCS.json
+        - name: TokenFactory
+          file: ./abis/TokenFactory.json
+      eventHandlers:
+        - event: LiquidityCreated(indexed bytes32,uint256,uint256,uint256,uint256)
+          handler: handleLiquidityManagerLiquidityCreated
+        - event: LiquidityWithdrawn(indexed bytes32,uint256)
+          handler: handleLiquidityManagerLiquidityWithdrawn
+        - event: PoolInitialized(indexed bytes32,address,address)
+          handler: handlePoolInitialized
+        - event: PresaleManagerSet(indexed address)
+          handler: handlePresaleManagerSet
+        - event: PoolKeyCreated(indexed bytes32,indexed address,indexed address,uint24,int24,address)
+          handler: handlePoolKeyCreated
+  - kind: ethereum/contract
+    name: SwapperV4FromPosition
+    network: bsc
+    source:
+      address: '0xF0609E8027BE4eF74C6FD2a93CDc3Ba578ff01e1' # SwapperV4FromPosition deployed on bsc
+      abi: SwapperV4FromPosition
+      startBlock: 65531343  # Deployment block on bsc (UPDATE THIS)
+    mapping:
+      kind: ethereum/events
+      apiVersion: 0.0.7
+      language: wasm/assemblyscript
+      file: ./src/mappings/core.ts
+      entities:
+        - Protocol
+        - Presale
+        - PoolKey
+        - Swap
+        - SwapVolume
+      abis:
+        - name: PresaleManagerPCS
+          file: ./abis/PresaleManagerPCS.json
+        - name: LiquidityManagerPCS
+          file: ./abis/LiquidityManagerPCS.json
+        - name: TokenFactory
+          file: ./abis/TokenFactory.json
+        - name: SwapperV4FromPosition
+          file: ./abis/SwapperV4FromPosition.json
+      eventHandlers:
+        - event: SwapExecuted(indexed address,indexed uint256,indexed address,address,uint256)
+          handler: handleSwapExecuted

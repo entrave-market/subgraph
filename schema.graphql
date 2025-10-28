@@ -1,0 +1,630 @@
+type Protocol @entity {
+  # Protocol identifier
+  id: ID!
+  
+  # Contract Information
+  presaleManagerAddress: Bytes!
+  tokenFactoryAddress: Bytes!
+  usdcAddress: Bytes!
+  realitioAddress: Bytes!
+  uniswapRouterAddress: Bytes!
+  uniswapFactoryAddress: Bytes!
+  questionTimeout: BigInt!
+  
+  # Admin Data
+  owner: Bytes!
+  
+  # Protocol Configuration
+  presaleCreationFeeUSDC: BigInt!
+  
+  # Protocol Statistics
+  totalPresales: BigInt!
+  totalContributions: BigInt!
+  totalVolumeUSD: BigDecimal!
+  totalLiquidityCreated: BigInt!
+  
+  # Fund Balances
+  shortfallCoverageFund: BigInt!
+  protocolReserveFund: BigInt!
+  
+  # Timestamps
+  createdAt: BigInt!
+  lastPresaleTime: BigInt!
+  lastContributionTime: BigInt!
+  
+  # Relationships
+  presales: [Presale!]! @derivedFrom(field: "protocol")
+  contributions: [Contribution!]! @derivedFrom(field: "protocol")
+}
+
+type Presale @entity {
+  # Presale identifier
+  id: ID! # presaleId
+  protocol: Protocol!
+  
+  # Presale details
+  question: String!
+  targetAmount: BigInt!
+  raisedAmount: BigInt!
+  deadline: BigInt!
+  creator: Bytes!
+  questionId: Bytes!
+  minBond: BigInt!
+  
+  # State management
+  state: PresaleState!
+  
+  # Token information
+  yesToken: Bytes!
+  noToken: Bytes!
+  tokensCreated: Boolean!
+  lpCreated: Boolean!
+  resolved: Boolean!
+  
+  # Odds information
+  yesOdds: BigInt!
+  noOdds: BigInt!
+  
+  # Reserve and LP information
+  reserveAmount: BigInt!
+  lpWithdrawn: BigInt!
+  
+  # Resolution information
+  resolutionMode: ResolutionMode!
+  forceResolvedAnswer: BigInt!
+  
+  # Statistics
+  contributorCount: BigInt!
+  totalContributions: BigInt!
+  
+  # Swap volume statistics
+  totalSwapVolume: BigInt! # Total volume from all swaps
+  totalSwaps: BigInt! # Total number of swaps
+  uniqueSwappers: BigInt! # Number of unique swappers
+  yesTokenVolume: BigInt! # Volume in YES tokens
+  noTokenVolume: BigInt! # Volume in NO tokens
+  
+  # Claim status
+  creatorClaimed: Boolean!
+  totalPresalerClaims: BigInt!
+  
+  # Pool Key Information
+  poolKey: PoolKey
+  
+  # Timestamps
+  createdAt: BigInt!
+  targetReachedAt: BigInt
+  graduatedAt: BigInt
+  cancelledAt: BigInt
+  tokensCreatedAt: BigInt
+  lpCreatedAt: BigInt
+  resolvedAt: BigInt
+  
+  # Relationships
+  contributions: [Contribution!]! @derivedFrom(field: "presale")
+  contributors: [Contributor!]! @derivedFrom(field: "presale")
+}
+
+enum PresaleState {
+  Active
+  Pending
+  Graduated
+  Cancelled
+  Resolved
+}
+
+enum ResolutionMode {
+  RealityEth
+  ForceResolved
+}
+
+type Contributor @entity {
+  # Contributor identifier (presaleId-contributorAddress)
+  id: ID!
+  presale: Presale!
+  protocol: Protocol!
+  
+  # Contributor details
+  address: Bytes!
+  totalContributed: BigInt!
+  contributionCount: BigInt!
+  
+  # Claim status
+  presalerShareClaimed: Boolean!
+  
+  # Timestamps
+  firstContributionAt: BigInt!
+  lastContributionAt: BigInt!
+  
+  # Relationships
+  contributions: [Contribution!]! @derivedFrom(field: "contributor")
+}
+
+type Contribution @entity {
+  # Contribution identifier (transactionHash-logIndex)
+  id: ID!
+  presale: Presale!
+  contributor: Contributor!
+  protocol: Protocol!
+  
+  # Contribution details
+  amount: BigInt!
+  
+  # Transaction info
+  transactionHash: Bytes!
+  blockNumber: BigInt!
+  timestamp: BigInt!
+  logIndex: BigInt!
+  
+  # Gas info
+  gasUsed: BigInt
+  gasPrice: BigInt
+}
+
+type TokenCreation @entity {
+  # Token creation identifier (transactionHash-logIndex)
+  id: ID!
+  presale: Presale!
+  protocol: Protocol!
+  
+  # Token details
+  yesToken: Bytes!
+  noToken: Bytes!
+  totalAmount: BigInt!
+  
+  # Transaction info
+  transactionHash: Bytes!
+  blockNumber: BigInt!
+  timestamp: BigInt!
+  logIndex: BigInt!
+}
+
+type LiquidityCreation @entity {
+  # Liquidity creation identifier (transactionHash-logIndex)
+  id: ID!
+  presale: Presale!
+  protocol: Protocol!
+  
+  # Liquidity details
+  pairAddress: Bytes!
+  liquidityAmount: BigInt!
+  
+  # Transaction info
+  transactionHash: Bytes!
+  blockNumber: BigInt!
+  timestamp: BigInt!
+  logIndex: BigInt!
+}
+
+type PresaleResolution @entity {
+  # Resolution identifier (transactionHash-logIndex)
+  id: ID!
+  presale: Presale!
+  protocol: Protocol!
+  
+  # Resolution details
+  success: Boolean!
+  answer: BigInt!
+  resolutionMode: ResolutionMode!
+  resolvedBy: Bytes!
+  
+  # Additional resolution context
+  realityEthFinalized: Boolean!
+  forceResolvedAnswer: BigInt!
+  
+  # Transaction info
+  transactionHash: Bytes!
+  blockNumber: BigInt!
+  timestamp: BigInt!
+  logIndex: BigInt!
+}
+
+type PresaleRedemption @entity {
+  # Redemption identifier (transactionHash-logIndex)
+  id: ID!
+  presale: Presale!
+  contributor: Contributor!
+  protocol: Protocol!
+  
+  # Redemption details
+  yesTokensRedeemed: BigInt!
+  noTokensRedeemed: BigInt!
+  usdcReceived: BigInt!
+  
+  # Transaction info
+  transactionHash: Bytes!
+  blockNumber: BigInt!
+  timestamp: BigInt!
+  logIndex: BigInt!
+}
+
+type ContributionWithdrawal @entity {
+  # Withdrawal identifier (transactionHash-logIndex)
+  id: ID!
+  presale: Presale!
+  contributor: Contributor!
+  protocol: Protocol!
+  
+  # Withdrawal details
+  amount: BigInt!
+  
+  # Transaction info
+  transactionHash: Bytes!
+  blockNumber: BigInt!
+  timestamp: BigInt!
+  logIndex: BigInt!
+}
+
+# Note: These event entities will be added when the new events are available in the ABI
+
+type LiquidityWithdrawal @entity {
+  # Liquidity withdrawal identifier (transactionHash-logIndex)
+  id: ID!
+  presale: Presale!
+  protocol: Protocol!
+  
+  # Withdrawal details
+  usdcAmount: BigInt!
+  
+  # Transaction info
+  transactionHash: Bytes!
+  blockNumber: BigInt!
+  timestamp: BigInt!
+  logIndex: BigInt!
+}
+
+type PresaleGraduation @entity {
+  # Graduation identifier (transactionHash-logIndex)
+  id: ID!
+  presale: Presale!
+  protocol: Protocol!
+  
+  # Graduation details
+  yesOdds: BigInt!
+  noOdds: BigInt!
+  yesToken: Bytes!
+  noToken: Bytes!
+  
+  # Transaction info
+  transactionHash: Bytes!
+  blockNumber: BigInt!
+  timestamp: BigInt!
+  logIndex: BigInt!
+}
+
+type PresaleCancellation @entity {
+  # Cancellation identifier (transactionHash-logIndex)
+  id: ID!
+  presale: Presale!
+  protocol: Protocol!
+  
+  # Cancellation details
+  cancelledBy: Bytes!
+  
+  # Transaction info
+  transactionHash: Bytes!
+  blockNumber: BigInt!
+  timestamp: BigInt!
+  logIndex: BigInt!
+}
+
+type PresaleSplit @entity {
+  # Split identifier (transactionHash-logIndex)
+  id: ID!
+  presale: Presale!
+  protocol: Protocol!
+  
+  # Split details
+  splitter: Bytes!
+  usdcAmount: BigInt!
+  yesTokens: BigInt!
+  noTokens: BigInt!
+  
+  # Transaction info
+  transactionHash: Bytes!
+  blockNumber: BigInt!
+  timestamp: BigInt!
+  logIndex: BigInt!
+}
+
+type ProtocolFundDeposit @entity {
+  # Deposit identifier (transactionHash-logIndex)
+  id: ID!
+  protocol: Protocol!
+  
+  # Deposit details
+  depositor: Bytes!
+  amount: BigInt!
+  totalFund: BigInt!
+  
+  # Transaction info
+  transactionHash: Bytes!
+  blockNumber: BigInt!
+  timestamp: BigInt!
+  logIndex: BigInt!
+}
+
+type ProtocolFundUsage @entity {
+  # Usage identifier (transactionHash-logIndex)
+  id: ID!
+  presale: Presale!
+  protocol: Protocol!
+  
+  # Usage details
+  amountUsed: BigInt!
+  remainingFund: BigInt!
+  
+  # Transaction info
+  transactionHash: Bytes!
+  blockNumber: BigInt!
+  timestamp: BigInt!
+  logIndex: BigInt!
+}
+
+type PresaleCreationFee @entity {
+  # Fee identifier (transactionHash-logIndex)
+  id: ID!
+  presale: Presale!
+  protocol: Protocol!
+  
+  # Fee details
+  creator: Bytes!
+  amount: BigInt!
+  
+  # Transaction info
+  transactionHash: Bytes!
+  blockNumber: BigInt!
+  timestamp: BigInt!
+  logIndex: BigInt!
+}
+
+type CreatorShareClaim @entity {
+  # Claim identifier (transactionHash-logIndex)
+  id: ID!
+  presale: Presale!
+  protocol: Protocol!
+  
+  # Claim details
+  creator: Bytes!
+  amount: BigInt!
+  
+  # Transaction info
+  transactionHash: Bytes!
+  blockNumber: BigInt!
+  timestamp: BigInt!
+  logIndex: BigInt!
+}
+
+type PresalerShareClaim @entity {
+  # Claim identifier (transactionHash-logIndex)
+  id: ID!
+  presale: Presale!
+  contributor: Contributor!
+  protocol: Protocol!
+  
+  # Claim details
+  presaler: Bytes!
+  amount: BigInt!
+  
+  # Transaction info
+  transactionHash: Bytes!
+  blockNumber: BigInt!
+  timestamp: BigInt!
+  logIndex: BigInt!
+}
+
+type ClaimableSharesUpdate @entity {
+  # Update identifier (transactionHash-logIndex)
+  id: ID!
+  presale: Presale!
+  protocol: Protocol!
+  
+  # Update details
+  creatorShare: BigInt!
+  presalerShare: BigInt!
+  
+  # Transaction info
+  transactionHash: Bytes!
+  blockNumber: BigInt!
+  timestamp: BigInt!
+  logIndex: BigInt!
+}
+
+type ShortfallFundDeposit @entity {
+  # Deposit identifier (transactionHash-logIndex)
+  id: ID!
+  protocol: Protocol!
+  
+  # Deposit details
+  depositor: Bytes!
+  amount: BigInt!
+  totalFund: BigInt!
+  
+  # Transaction info
+  transactionHash: Bytes!
+  blockNumber: BigInt!
+  timestamp: BigInt!
+  logIndex: BigInt!
+}
+
+type ShortfallFundWithdrawal @entity {
+  # Withdrawal identifier (transactionHash-logIndex)
+  id: ID!
+  protocol: Protocol!
+  
+  # Withdrawal details
+  withdrawer: Bytes!
+  amount: BigInt!
+  remainingFund: BigInt!
+  
+  # Transaction info
+  transactionHash: Bytes!
+  blockNumber: BigInt!
+  timestamp: BigInt!
+  logIndex: BigInt!
+}
+
+type ShortfallFundUsage @entity {
+  # Usage identifier (transactionHash-logIndex)
+  id: ID!
+  presale: Presale!
+  protocol: Protocol!
+  
+  # Usage details
+  amount: BigInt!
+  remainingFund: BigInt!
+  
+  # Transaction info
+  transactionHash: Bytes!
+  blockNumber: BigInt!
+  timestamp: BigInt!
+  logIndex: BigInt!
+}
+
+type ShortfallCoverageEvent @entity {
+  # Coverage identifier (transactionHash-logIndex)
+  id: ID!
+  presale: Presale!
+  protocol: Protocol!
+  
+  # Coverage details
+  shortfall: BigInt!
+  availableCoverage: BigInt!
+  
+  # Transaction info
+  transactionHash: Bytes!
+  blockNumber: BigInt!
+  timestamp: BigInt!
+  logIndex: BigInt!
+}
+
+type PresaleCreationFeeUpdate @entity {
+  # Update identifier (transactionHash-logIndex)
+  id: ID!
+  protocol: Protocol!
+  
+  # Update details
+  oldFee: BigInt!
+  newFee: BigInt!
+  
+  # Transaction info
+  transactionHash: Bytes!
+  blockNumber: BigInt!
+  timestamp: BigInt!
+  logIndex: BigInt!
+}
+
+type PoolKey @entity {
+  # Pool Key identifier (presaleId)
+  id: ID! # presaleId
+  presale: Presale!
+  protocol: Protocol!
+  
+  # Pool Configuration (for tracking LP parameters)
+  yesToken: Bytes!
+  noToken: Bytes!
+  fee: BigInt! # Fee tier (e.g., 30000 for 3%)
+  tickSpacing: BigInt! # Tick spacing derived from fee
+  hooks: Bytes! # Hooks contract address (address(0) if none)
+  
+  # Pool Identification
+  yesCurrency0: Bytes! # Sorted currency0 for YES pool
+  yesCurrency1: Bytes! # Sorted currency1 for YES pool
+  noCurrency0: Bytes! # Sorted currency0 for NO pool
+  noCurrency1: Bytes! # Sorted currency1 for NO pool
+  
+  # Position Information
+  yesPositionId: BigInt! # NFT ID for YES liquidity position
+  noPositionId: BigInt! # NFT ID for NO liquidity position
+  tickLower: BigInt! # Lower tick bound
+  tickUpper: BigInt! # Upper tick bound
+  
+  # Transaction info
+  transactionHash: Bytes!
+  blockNumber: BigInt!
+  timestamp: BigInt!
+  
+  # Relationships
+  swaps: [Swap!]! @derivedFrom(field: "poolKey")
+}
+
+type Swap @entity {
+  # Swap identifier (transactionHash-logIndex)
+  id: ID!
+  presale: Presale!
+  poolKey: PoolKey!
+  protocol: Protocol!
+  
+  # Swap details
+  swapper: Bytes! # Address that performed the swap
+  tokenIn: Bytes! # Input token address
+  tokenOut: Bytes! # Output token address
+  amountIn: BigInt! # Amount of input token
+  amountOut: BigInt! # Amount of output token
+  priceImpact: BigDecimal! # Price impact of the swap
+  
+  # Pool state after swap
+  sqrtPriceX96After: BigInt! # Sqrt price after swap
+  tickAfter: BigInt! # Tick after swap
+  
+  # Swap direction
+  isYesToNo: Boolean! # True if swapping YES tokens for NO tokens
+  isNoToYes: Boolean! # True if swapping NO tokens for YES tokens
+  
+  # Points calculation data
+  pointsEarned: BigInt! # Points earned for this swap (for rewards)
+  isLiquidityProviding: Boolean! # True if this swap adds liquidity
+  
+  # Transaction info
+  transactionHash: Bytes!
+  blockNumber: BigInt!
+  timestamp: BigInt!
+  logIndex: BigInt!
+  
+  # Gas info
+  gasUsed: BigInt
+  gasPrice: BigInt
+}
+
+type SwapVolume @entity {
+  # Volume identifier (presaleId-tokenAddress)
+  id: ID!
+  presale: Presale!
+  poolKey: PoolKey!
+  protocol: Protocol!
+  
+  # Token details
+  token: Bytes! # Token address (YES or NO token)
+  isYesToken: Boolean! # True if this is YES token volume
+  
+  # Volume statistics
+  totalVolume: BigInt! # Total volume in this token
+  totalSwaps: BigInt! # Number of swaps
+  uniqueSwappers: BigInt! # Number of unique swappers
+  
+  # Price statistics
+  averagePrice: BigDecimal! # Average price of this token
+  highestPrice: BigDecimal! # Highest price reached
+  lowestPrice: BigDecimal! # Lowest price reached
+  
+  # Timestamps
+  firstSwapAt: BigInt!
+  lastSwapAt: BigInt!
+}
+
+type PositionMapping @entity {
+  # Position mapping identifier (positionId)
+  id: ID! # positionId
+  presale: Presale!
+  poolKey: PoolKey!
+  protocol: Protocol!
+  
+  # Position details
+  positionId: BigInt!
+  isYesPosition: Boolean! # True if this is the YES position, false if NO position
+  
+  # Transaction info
+  transactionHash: Bytes!
+  blockNumber: BigInt!
+  timestamp: BigInt!
+}
